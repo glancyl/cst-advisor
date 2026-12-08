@@ -1,5 +1,5 @@
-/* CST Training · Level 2 Damp, Mould and Condensation page · v4
-   Styles are injected here because BoldGrid strips <style> tags. */
+/* CST Training · Level 2 Damp, Mould and Condensation page · v6
+   Styles and icons are injected here because BoldGrid strips <style> tags and empty markup. */
 (function () {
   if (document.getElementById('dm-page-css')) return;
   var css = `
@@ -37,6 +37,9 @@
 .dm-btn.wh{background:#fff;border-color:#fff;color:var(--navy)!important}.dm-btn.wh:hover{background:var(--pale)}
 .dm-ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
 .dm-ctas.left{justify-content:flex-start}
+/* BoldGrid wraps buttons and badges in <p>: neutralise it */
+.dm-ctas>p,.dm-step>p,.dm-btns>p,.dm-pricecard .btns>p{margin:0!important;padding:0!important;display:contents}
+.dm-card>p:first-child:empty{display:none}
 
 /* hero */
 .dm-hero{background:var(--blue);color:#fff;padding:54px 0 70px;border-bottom-right-radius:60px;z-index:2;margin-bottom:-60px}
@@ -47,12 +50,12 @@
 .dm-ticks li{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:0!important;list-style:none!important}
 .dm-ticks li::before{content:"";flex:0 0 22px;height:22px;margin-top:1px;border-radius:50%;background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 2.8 6-6.3' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
 .dm-trust{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.dm-trust span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-size:.88rem;font-weight:600}
+.dm-trust .dm-chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 14px;font-size:.88rem;font-weight:600}
 .dm-pricecard{display:flex;flex-direction:column;background:#fff;color:var(--body);border-radius:var(--r);border-bottom-right-radius:40px;border-top:6px solid var(--orange);padding:28px 28px 30px;box-shadow:0 18px 40px rgba(20,27,71,.28)}
 .dm-pricecard .from{font-size:.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .dm-price{font-family:"Alata","Asap",sans-serif;font-size:3rem;color:var(--navy);line-height:1;margin:6px 0 4px}
 .dm-price small{font-family:"Asap",sans-serif;font-size:1.05rem;color:var(--muted)}
-.dm-pricecard .save{display:inline-block;background:#fff6ea;color:#b35f00;border:1px solid #ffc77f;border-radius:6px;font-weight:700;font-size:.85rem;padding:4px 10px;margin:6px 0 14px;align-self:flex-start}
+.dm-pricecard .save{display:inline-block!important;background:#eef1fb;color:var(--blue);border:1px solid #c9d3f3;border-radius:6px;font-weight:700;font-size:.85rem;padding:4px 10px;margin:6px 0 14px;align-self:flex-start}
 .dm-pricecard ul{list-style:none!important;padding:0!important;margin:0 0 18px!important;display:grid;gap:8px}
 .dm-pricecard li{display:flex;gap:10px;margin:0!important;font-weight:600;color:var(--navy)}
 .dm-pricecard li::before{content:"";flex:0 0 18px;height:18px;margin-top:2px;border-radius:50%;background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 2.8 6-6.3' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
@@ -105,7 +108,7 @@
 .dm-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;position:relative}
 .dm-steps::before{content:"";position:absolute;top:29px;left:10%;right:10%;height:3px;background:repeating-linear-gradient(to right,var(--orange) 0 10px,transparent 10px 18px)}
 .dm-step{position:relative;text-align:center}
-.dm-step .n{position:relative;z-index:1;display:inline-flex!important;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;background:var(--orange);color:#fff;font-family:"Alata","Asap",sans-serif;font-size:1.05rem;box-shadow:0 0 0 6px var(--navy);margin-bottom:16px}
+.dm-step .n{position:relative;z-index:1;display:inline-flex!important;align-items:center;justify-content:center;min-width:60px;height:60px;padding:0 18px;border-radius:999px;white-space:nowrap;background:var(--orange);color:#fff;font-family:"Alata","Asap",sans-serif;font-size:1.05rem;box-shadow:0 0 0 6px var(--navy);margin-bottom:16px}
 .dm-step .box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:var(--r);padding:18px 16px;text-align:left;height:calc(100% - 76px)}
 .dm-step ul{list-style:none!important;padding:0!important;margin:0!important;display:grid;gap:6px;font-size:.93rem;color:#e3e7f6}
 .dm-step li{position:relative;padding-left:16px;margin:0!important}
@@ -201,13 +204,54 @@
   /* Undo WordPress auto formatting: empty paragraphs and line breaks leave gaps */
   function tidy() {
     Array.prototype.slice.call(root.querySelectorAll('p')).forEach(function (p) {
-      if (!p.textContent.trim() && !p.querySelector('img,iframe,a,span')) p.remove();
+      if (!p.textContent.replace(/\u00a0/g, '').trim() && !p.querySelector('img,iframe,a,span,svg')) p.remove();
     });
     Array.prototype.slice.call(root.querySelectorAll('br')).forEach(function (b) { b.remove(); });
     var sib = root.previousElementSibling;
     while (sib && (sib.tagName === 'P' || sib.tagName === 'BR') && !sib.textContent.trim()) {
       var prev = sib.previousElementSibling; sib.remove(); sib = prev;
     }
+  }
+
+
+  /* Icons are added here because the WordPress editor strips empty icon markup */
+  var P = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICONS = {
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+    clip: '<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>',
+    award: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
+    laptop: '<rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/>',
+    witness: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 11l2 2 4-4"/>',
+    q: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    drop: '<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>',
+    people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0M15 20a4.5 4.5 0 0 1 6.5-4"/>',
+    truck: '<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+    phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'
+  };
+  function addIcons() {
+    Array.prototype.slice.call(root.querySelectorAll('[data-icon]')).forEach(function (el) {
+      var k = el.getAttribute('data-icon');
+      if (!ICONS[k] || el.querySelector('.dm-ic')) return;
+      /* remove any stray icon remains or &nbsp; left by the editor */
+      Array.prototype.slice.call(el.childNodes).forEach(function (n) {
+        if (n.nodeType === 1 && n.tagName.toLowerCase() === 'svg') n.remove();
+        else if (n.nodeType === 3 && !n.textContent.replace(/ /g, '').trim() ) n.remove();
+        else if (n.nodeType === 1 && n.tagName === 'P' && !n.textContent.replace(/ /g, '').trim()) n.remove();
+      });
+      var f = el.firstChild;
+      if (f && f.nodeType === 3) f.textContent = f.textContent.replace(/^[\s\u00a0]+/, '');
+      var s = document.createElement('span');
+      s.className = 'dm-ic';
+      s.innerHTML = P + ICONS[k] + '</svg>';
+      el.insertBefore(s, el.firstChild);
+    });
   }
 
   /* Stretch every band to the full window width, wherever the theme places the content */
@@ -236,7 +280,7 @@
     document.head.appendChild(sc);
   }
 
-  function init() { tidy(); fit(); buildForm(); }
+  function init() { tidy(); addIcons(); fit(); buildForm(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.addEventListener('load', fit);
   window.addEventListener('resize', fit);
