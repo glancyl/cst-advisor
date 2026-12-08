@@ -280,7 +280,23 @@
     document.head.appendChild(sc);
   }
 
-  function init() { tidy(); addIcons(); fit(); buildForm(); }
+  /* Hide empty sections the editor leaves after the page, which show as a white bar */
+  function hideEmptyAfter() {
+    var el = root;
+    while (el && el.parentNode && el !== document.body) {
+      var sib = el.nextElementSibling;
+      while (sib) {
+        var c = sib.cloneNode(true);
+        Array.prototype.slice.call(c.querySelectorAll('script,style')).forEach(function (n) { n.remove(); });
+        if (sib.tagName !== 'SCRIPT' && !c.textContent.replace(/\u00a0/g, '').trim() && !c.querySelector('img,iframe,form,video,svg')) sib.style.display = 'none';
+        sib = sib.nextElementSibling;
+      }
+      el = el.parentNode;
+      if (el.classList && (el.classList.contains('entry-content') || el.tagName === 'MAIN' || el.tagName === 'ARTICLE')) break;
+    }
+  }
+
+  function init() { tidy(); addIcons(); hideEmptyAfter(); fit(); buildForm(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   window.addEventListener('load', fit);
   window.addEventListener('resize', fit);
