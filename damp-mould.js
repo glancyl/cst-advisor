@@ -4,6 +4,9 @@
   var css = `
 @import url('https://fonts.googleapis.com/css2?family=Alata&family=Asap:wght@400;600;700&display=swap');
 
+
+.dm-page{margin-top:0!important;padding-top:0!important}
+.dm-page>p:empty,.dm-page section>p:empty{display:none}
 .dm-page{--navy:#1C2560;--orange:#FF8A00;--surface:#F4F6FA;--border:#DDE3F0;--body:#3D4665;--muted:#6B7394;font-family:'Asap',sans-serif;color:var(--body);line-height:1.55;letter-spacing:.025em}
 .dm-page *{box-sizing:border-box}
 .dm-page h1,.dm-page h2{font-family:'Alata',sans-serif;color:var(--navy);line-height:1.15;letter-spacing:.025em;margin:0 0 .5em}
@@ -95,4 +98,23 @@
   s.id = 'dm-page-css';
   s.textContent = css;
   document.head.appendChild(s);
+
+  /* Remove empty paragraphs and line breaks WordPress adds around the page, which leave a white gap */
+  function tidy() {
+    var page = document.querySelector('.dm-page');
+    if (!page) return;
+    var parent = page.parentNode;
+    Array.prototype.slice.call(parent.children).forEach(function (el) {
+      if (el === page) return;
+      if ((el.tagName === 'P' || el.tagName === 'BR') && !el.textContent.trim() && !el.querySelector('img,iframe')) el.remove();
+    });
+    page.querySelectorAll('p').forEach(function (el) {
+      if (!el.textContent.trim() && !el.children.length) el.remove();
+    });
+    page.querySelectorAll('br').forEach(function (el) {
+      var prev = el.previousSibling;
+      if (!prev || (prev.nodeType === 1 && /^(SECTION|DIV|UL|TABLE|DETAILS|H2|H3)$/.test(prev.tagName))) el.remove();
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tidy); else tidy();
 })();
