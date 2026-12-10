@@ -1,9 +1,10 @@
 /*!
- * CST Training NEBOSH hub (v35: data-all-online keeps classroom dates off the first tab; v34: data-weekend-by-day for SMSTS-R style titles; v33: postcode search on live dates sorts classroom dates by distance)
+ * CST Training NEBOSH hub (v37: month dropdown first, works with every filter, lists only months with live dates; v36: month dropdown on live dates; v35: data-all-online keeps classroom dates off the first tab; v34: data-weekend-by-day for SMSTS-R style titles; v33: postcode search on live dates sorts classroom dates by distance)
  * Host on GitHub Pages, load with ?v=N cache buster.
  * Mount point: <div class="cst-nebosh-matcher"></div>
  * Live dates:  <div class="cst-nebosh-dates" data-search="NEBOSH Construction"></div>
  *   Optional: data-all-online="1" lists online dates only on the first tab.
+ *   Optional: data-months="off" hides the month dropdown (shown first by default; only months with bookable dates are listed; ?month=2027-01 preselects).
  *   Optional: data-weekend-by-day="1" treats Saturday or Sunday starts as Weekend when the title doesn't say so.
  *   Reads published WooCommerce products through the Store API. Product titles must follow
  *   "Course name (format) | DD-MM-YYYY | Location". Fully booked and past dates are hidden.
@@ -487,7 +488,9 @@
     ".nbd-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:0 0 18px}",
     ".nbd-tab{font:inherit;font-weight:700;font-size:15px;padding:9px 18px;border-radius:30px;border:2px solid #dcdfea;background:#fff!important;color:#1d2560!important;cursor:pointer}",
     ".nbd-tab[aria-pressed=true]{background:#4c6bd8!important;border-color:#4c6bd8!important;color:#fff!important}",
-    ".nbd-tab:focus-visible,.nbd-loc:focus-visible,.nbd-more:focus-visible{outline:3px solid #ff8c04;outline-offset:2px}",
+    ".nbd-tab:focus-visible,.nbd-loc:focus-visible,.nbd-mon:focus-visible,.nbd-more:focus-visible{outline:3px solid #ff8c04;outline-offset:2px}",
+    ".nbd-mon{font:inherit;font-size:15px;font-weight:700;color:#1d2560;padding:9px 14px;border-radius:30px;border:2px solid #dcdfea;background:#fff;cursor:pointer}",
+    ".nbd-mon.on{border-color:#ff8c04;background:#fff6ea}",
     ".nbd-loc{font:inherit;font-size:15px;font-weight:700;color:#1d2560;padding:9px 14px;border-radius:30px;border:2px solid #ff8c04;background:#fff6ea}",
     ".nbd-list{display:flex;flex-direction:column;gap:10px}",
     ".nbd-row{display:grid;grid-template-columns:150px 1fr auto auto;gap:14px 20px;align-items:center;background:#fff;border:1px solid #dcdfea;border-left:5px solid #ff8c04;border-radius:12px;padding:14px 18px}",
@@ -713,6 +716,7 @@
     { id: "class",   label: "Classroom",       test: function (t) { return /classroom/i.test(t); },                                note: "Classroom" }
   ];
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var FULLMONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 
   function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
@@ -847,7 +851,9 @@
     var allOnline = !!root.getAttribute("data-all-online");
     function fn(f) { return f.id === "block" && blockNote ? blockNote : f.id === "day" && dayNote ? dayNote : f.id === "weekend" && weekendNote ? weekendNote : f.note; }
     var want = ""; try { want = (new URLSearchParams(location.search).get("dates") || "").toLowerCase(); } catch (e) {}
-    var state = { fmt: want || "all", loc: "", shown: step, near: null }, items = [], dist = {};
+    var wantMon = ""; try { wantMon = new URLSearchParams(location.search).get("month") || ""; } catch (e) {}
+    var monthsOn = (root.getAttribute("data-months") || "").toLowerCase() !== "off";
+    var state = { fmt: want || "all", loc: "", mon: wantMon, shown: step, near: null }, items = [], dist = {};
     var pinIds = (root.getAttribute("data-pin") || "").split(/[|,]/).map(function (x) { return x.trim(); }).filter(Boolean);
     var PIN = { id: "elearn", label: root.getAttribute("data-pin-label") || "E-learning", note: root.getAttribute("data-pin-note") || "Online, at your own pace" };
     var pinned = [];
@@ -865,8 +871,21 @@
     skeleton();
 
     var locSel = el("select", "nbd-loc"); locSel.setAttribute("aria-label", "Choose a location");
-    locSel.addEventListener("change", function () { state.loc = locSel.value; state.shown = step; draw(); });
+    locSel.addEventListener("change", function () { state.loc = locSel.value; state.shown = step; tabs(); draw(); });
 
+    // Month dropdown (v36): months come from the dates left after the format and location filters
+    function monKey(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1); }
+    var monSel = el("select", "nbd-mon"); monSel.setAttribute("aria-label", "Choose a month");
+    monSel.addEventListener("change", function () { state.mon = monSel.value; state.shown = step; tabs(); draw(); });
+    function live(i) { var t = new Date(); t.setHours(0, 0, 0, 0); return i.pin || (i.date && i.date >= t); }
+    function inMon(i) { return !state.mon || i.pin || monKey(i.date) === state.mon; }
+    function baseRows() { return items.filter(function (i) { return live(i) && inMon(i) && (state.fmt === "all" ? !(allOnline && i.fmt.id === "class") : i.fmt.id === state.fmt) && (!state.loc || i.loc === state.loc); }); }
+    // Only months that still have a bookable date are listed, so a month drops off once its last date has passed or sold out
+    function monthOptions() {
+      var keys = [];
+      items.forEach(function (i) { if (!i.pin && live(i)) { var k = monKey(i.date); if (keys.indexOf(k) < 0) keys.push(k); } });
+      return keys.sort();
+    }
     var pcBox = el("form", "nbd-pc"); pcBox.setAttribute("role", "search"); pcBox.noValidate = true;
     var pcIn = el("input"); pcIn.type = "text"; pcIn.placeholder = "Your postcode"; pcIn.maxLength = 8; pcIn.autocomplete = "postal-code"; pcIn.setAttribute("aria-label", "Enter your postcode to find your nearest classroom dates");
     var pcBtn = el("button", null, "Find nearest"); pcBtn.type = "submit";
@@ -906,26 +925,39 @@
 
     function tabs() {
       bar.innerHTML = "";
+      if (monthsOn) {
+        var keys = monthOptions();
+        if (state.mon && keys.indexOf(state.mon) < 0) state.mon = "";
+        if (keys.length) {
+          monSel.innerHTML = ""; var mo = el("option", null, "Any month"); mo.value = ""; monSel.appendChild(mo);
+          keys.forEach(function (k) { var p = k.split("-"), op = el("option", null, FULLMONTHS[+p[1] - 1] + " " + p[0]); op.value = k; monSel.appendChild(op); });
+          monSel.value = state.mon; monSel.className = "nbd-mon" + (state.mon ? " on" : ""); bar.appendChild(monSel);
+        }
+      }
+      // With a month chosen, hide format tabs that have no dates that month
+      var has = function (id) { return items.some(function (i) { return i.fmt.id === id && live(i) && inMon(i); }); };
+      if (state.fmt !== "all" && !has(state.fmt)) { state.fmt = "all"; state.loc = ""; }
       [{ id: "all", label: allOnline ? "All online dates" : "All dates" }].concat(pinned.length ? [PIN] : [], FORMATS).forEach(function (f) {
-        if (f.id !== "all" && !items.some(function (i) { return i.fmt.id === f.id; })) return;
+        if (f.id !== "all" && !has(f.id)) return;
         var b = el("button", "nbd-tab", f.id === "all" || f.id === "elearn" ? f.label : fl(f)); b.type = "button";
         b.setAttribute("aria-pressed", state.fmt === f.id ? "true" : "false");
         b.addEventListener("click", function () { state.fmt = f.id; state.loc = ""; state.shown = step; if (f.id !== "class" && state.near) { state.near = null; pcIn.value = ""; nearNote(""); } tabs(); draw(); });
         bar.appendChild(b);
       });
       if (state.fmt === "class") {
-        var locs = items.filter(function (i) { return i.fmt.id === "class"; }).map(function (i) { return i.loc; })
+        var locs = items.filter(function (i) { return i.fmt.id === "class" && live(i) && inMon(i); }).map(function (i) { return i.loc; })
           .filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort();
         locSel.innerHTML = ""; var o = el("option", null, "All locations"); o.value = ""; locSel.appendChild(o);
         locs.forEach(function (l) { var op = el("option", null, l); op.value = l; locSel.appendChild(op); });
+        if (state.loc && locs.indexOf(state.loc) < 0) state.loc = "";
         locSel.value = state.loc; bar.appendChild(locSel);
       }
       if (items.some(function (i) { return i.fmt.id === "class"; })) bar.appendChild(pcBox);
     }
     function draw() {
-      var rows = items.filter(function (i) { return (state.fmt === "all" ? !(allOnline && i.fmt.id === "class") : i.fmt.id === state.fmt) && (!state.loc || i.loc === state.loc); });
+      var rows = baseRows();
       list.innerHTML = "";
-      if (!rows.length) { msg("No upcoming dates for this option right now."); return; }
+      if (!rows.length) { msg(state.mon ? "No dates for this option in the month you picked." : "No upcoming dates for this option right now."); return; }
       if (state.near && state.fmt === "class") rows = rows.slice().sort(function (a, b) {
         var da = dist[a.loc], db = dist[b.loc]; da = da == null ? Infinity : da; db = db == null ? Infinity : db;
         return Math.round(da) - Math.round(db) || a.date - b.date;
