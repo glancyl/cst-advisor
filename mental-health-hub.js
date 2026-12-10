@@ -1,4 +1,4 @@
-/* CST Training · Mental health hub and course pages · v7 · 17 Nov 2026
+/* CST Training · Mental health hub and course pages · v8 · 10 Dec 2026 (month filter on live dates)
    One script for /mental-health-courses/ and the three course pages. Each part only runs if its
    section is on the page: finder (#mhh-reco), tabs ([data-mhh-tab]), live dates (#mhh-dates),
    FAQ schema (#mhh-faq), call back form (#mhh-form, data-course pre-selects the course).
@@ -85,6 +85,9 @@
     ".mhh-date .amt small{font-size:.8rem;font-weight:600}",
     ".mhh-date .btns{display:flex;gap:8px}",
     ".mhh-more{justify-self:center;margin-top:8px}",
+    ".mhh-filter{display:flex;align-items:center;gap:12px;justify-content:flex-start;flex-wrap:wrap;margin:0 0 6px}",
+    ".mhh-filter label{font-weight:700;color:var(--navy);margin:0}",
+    ".mhh-filter select{width:auto;min-width:200px;max-width:100%}",
     ".mhh-dates [hidden]{display:none!important}",
     ".mhh-dates .nvqh-note{text-align:center}",
     /* Topic cards on a white section */
@@ -244,10 +247,10 @@
           return { d: d, id: p.id, url: p.permalink, price: (+pr.price || 0) / mu, stock: p.is_in_stock !== false, low: p.low_stock_remaining };
         }).filter(function (r) { return r && r.stock && r.d >= today; }).sort(function (a, b) { return a.d - b.d; });
         if (!rows.length) { datesHTML = '<p class="nvqh-note">No dates are listed right now. Call 020 3488 4472 and we\'ll find you one.</p>'; return; }
-        var html = "", last = "";
+        var html = "", last = "", months = [];
         rows.forEach(function (r, i) {
-          var mk = MONTHS[r.d.getMonth()] + " " + r.d.getFullYear(), hide = i >= SHOW ? ' data-more="1" hidden' : "";
-          if (mk !== last) { html += '<p class="mhh-month"' + hide + ">" + mk + "</p>"; last = mk; }
+          var mk = MONTHS[r.d.getMonth()] + " " + r.d.getFullYear(), hide = (i >= SHOW ? ' data-more="1" hidden' : "") + ' data-m="' + mk + '"';
+          if (mk !== last) { html += '<p class="mhh-month"' + hide + ">" + mk + "</p>"; last = mk; months.push(mk); }
           var seats = r.low && r.low <= 4 ? "Only " + r.low + " seats left" : "";
           html += '<div class="mhh-date"' + hide + "><div><h4>" + (oneDay ? "" : "Starts ") + DAYS[r.d.getDay()] + " " + r.d.getDate() + " " + mk + "</h4>" +
             '<p class="meta">Live online on Google Meet' + (time ? " · " + esc(time) : "") + (seats ? " · <strong>" + seats + "</strong>" : "") + "</p></div>" +
@@ -255,7 +258,10 @@
             '<div class="btns"><a class="nvqh-btn pri" href="' + esc(r.url) + "?add-to-cart=" + r.id + '" data-mhh-book="' + r.id + '">Book Now</a></div></div>';
         });
         if (rows.length > SHOW) html += '<button type="button" class="nvqh-btn out mhh-more" data-mhh-more="1">Show more dates</button>';
-        datesHTML = html;
+        // Month filter first; only months with a bookable date are listed, so past months drop off
+        var filter = '<div class="mhh-filter"><label for="mhhd-month">Filter by month</label><select id="mhhd-month"><option value="">Any month</option>' +
+          months.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; }).join("") + "</select></div>";
+        datesHTML = filter + html;
       })
       .catch(function () {
         datesHTML = '<p class="nvqh-note">We couldn\'t load the dates just now. <a href="' + esc(fb) + '">See all course dates</a> or call 020 3488 4472.</p>';
@@ -332,14 +338,24 @@
     var f = e.target && e.target.closest && e.target.closest(".mhh-form"); if (!f) return;
     e.preventDefault(); submitForm(f);
   }, true);
-  document.addEventListener("change", function (e) { if (e.target && e.target.id && e.target.id.indexOf("mhh-") === 0) render(); });
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.id === "mhhd-month") { filterMonth(e.target.value); track("mhh_month_filter", { month: e.target.value }); return; }
+    if (e.target && e.target.id && e.target.id.indexOf("mhh-") === 0) render();
+  });
+  function filterMonth(m) {
+    var box = datesBox(); if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll(".mhh-month,.mhh-date"), function (el) {
+      el.hidden = m ? el.getAttribute("data-m") !== m : el.hasAttribute("data-more");
+    });
+    var more = box.querySelector("[data-mhh-more]"); if (more) more.hidden = !!m;
+  }
   document.addEventListener("input", function (e) { if (e.target && e.target.id === "mhh-n") render(); });
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
     var tab = e.target.closest("[data-mhh-tab]"); if (tab) { e.preventDefault(); showTab(tab); return; }
     var more = e.target.closest("[data-mhh-more]"); if (more) {
       Array.prototype.forEach.call(datesBox().querySelectorAll("[data-more]"), function (el) { el.hidden = false; el.removeAttribute("data-more"); });
-      more.remove(); datesHTML = datesBox().innerHTML; return;
+      more.remove(); var ms = datesBox().querySelector("#mhhd-month"); if (ms) ms.value = ""; datesHTML = datesBox().innerHTML; return;
     }
     var cb = e.target.closest("[data-mhh-cb]"); if (cb) { preselect(cb.getAttribute("data-mhh-cb")); track("mhh_callback", { course: cb.getAttribute("data-mhh-cb") }); return; }
     var b = e.target.closest("[data-mhh-book]"); if (b) track("mhh_book", { product: b.getAttribute("data-mhh-book") });
