@@ -1,5 +1,5 @@
 /*!
- * CST Training First Aid hub (v10: links point to the new course pages; v9: postcode search sorts dates by nearest venue; v8: venue dropdown, location on every date, fixes titles with the course name first; v7: hub booking panel; v6: hide cancelled courses, only lists published, visible, in-stock dates)
+ * CST Training First Aid hub (v11: month dropdown first on live dates, lists only months with bookable dates; v10: links point to the new course pages; v9: postcode search sorts dates by nearest venue; v8: venue dropdown, location on every date, fixes titles with the course name first; v7: hub booking panel; v6: hide cancelled courses, only lists published, visible, in-stock dates)
  * Host on GitHub Pages (cst-advisor repo), load with ?v=N cache buster.
  * Load AFTER nebosh-hub.js, which supplies the shared nbx/nbi page CSS.
  * Mount point:
@@ -298,6 +298,9 @@
     if (document.getElementById("fad-pc-css")) return;
     var st = document.createElement("style"); st.id = "fad-pc-css";
     st.textContent =
+    ".nbd-mon{font:inherit;font-size:15px;font-weight:700;color:#1d2560;padding:9px 14px;border-radius:30px;border:2px solid #dcdfea;background:#fff;cursor:pointer}" +
+    ".nbd-mon.on{border-color:#ff8c04;background:#fff6ea}" +
+    ".nbd-mon:focus-visible{outline:3px solid #ff8c04;outline-offset:2px}" +
     ".nbd-pc{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid #dcdfea;border-radius:30px;padding:3px 3px 3px 14px}" +
     ".nbd-pc input{font:inherit;font-size:15px;font-weight:700;color:#1d2560;border:0!important;outline:0;background:transparent!important;width:120px;padding:6px 0!important;margin:0!important;box-shadow:none!important;text-transform:uppercase;height:auto!important}" +
     ".nbd-pc input::placeholder{color:#8a8fb0;font-weight:400;text-transform:none}" +
@@ -329,7 +332,16 @@
     var course = root.getAttribute("data-course-label") || "First Aid at Work";
     var step = +(root.getAttribute("data-show") || 8);
     var want = ""; try { want = (new URLSearchParams(location.search).get("location") || "").toLowerCase(); } catch (e) {}
-    var state = { loc: "", shown: step, near: null }, items = [], dist = {};
+    var wantMon = ""; try { wantMon = new URLSearchParams(location.search).get("month") || ""; } catch (e) {}
+    var monthsOn = (root.getAttribute("data-months") || "").toLowerCase() !== "off";
+    var state = { loc: "", mon: wantMon, shown: step, near: null }, items = [], dist = {};
+    // Month dropdown (v11): only months that still have a bookable date are listed
+    function monKey(d) { return d.getFullYear() + "-" + (d.getMonth() < 9 ? "0" : "") + (d.getMonth() + 1); }
+    function live(i) { var t = new Date(); t.setHours(0, 0, 0, 0); return i.date >= t; }
+    function inMon(i) { return !state.mon || monKey(i.date) === state.mon; }
+    var FULLMON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    var monSel = el("select", "nbd-mon"); monSel.setAttribute("aria-label", "Choose a month");
+    monSel.addEventListener("change", function () { state.mon = monSel.value; state.shown = step; buildBar(); draw(); });
     injectPcCss();
 
     var bar = el("div", "nbd-bar"); root.appendChild(bar);
@@ -337,7 +349,7 @@
     var more = el("button", "nbd-more", "Show more dates"); more.type = "button"; root.appendChild(more);
     more.addEventListener("click", function () { state.shown += step; draw(); });
     var locSel = el("select", "nbd-loc"); locSel.setAttribute("aria-label", "Choose a location");
-    locSel.addEventListener("change", function () { state.loc = locSel.value; state.shown = step; draw(); });
+    locSel.addEventListener("change", function () { state.loc = locSel.value; state.shown = step; buildBar(); draw(); });
 
     var pcBox = el("form", "nbd-pc"); pcBox.setAttribute("role", "search"); pcBox.noValidate = true;
     var pcIn = el("input"); pcIn.type = "text"; pcIn.placeholder = "Your postcode"; pcIn.maxLength = 8; pcIn.autocomplete = "postal-code"; pcIn.setAttribute("aria-label", "Enter your postcode to find your nearest venue");
@@ -387,17 +399,29 @@
 
     function buildBar() {
       bar.innerHTML = "";
-      var locs = items.map(function (i) { return i.loc; }).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort();
+      if (monthsOn) {
+        var keys = [];
+        items.forEach(function (i) { if (live(i)) { var k = monKey(i.date); if (keys.indexOf(k) < 0) keys.push(k); } });
+        keys.sort();
+        if (state.mon && keys.indexOf(state.mon) < 0) state.mon = "";
+        if (keys.length) {
+          monSel.innerHTML = ""; var mo = el("option", null, "Any month"); mo.value = ""; monSel.appendChild(mo);
+          keys.forEach(function (k) { var p = k.split("-"), op = el("option", null, FULLMON[+p[1] - 1] + " " + p[0]); op.value = k; monSel.appendChild(op); });
+          monSel.value = state.mon; monSel.className = "nbd-mon" + (state.mon ? " on" : ""); bar.appendChild(monSel);
+        }
+      }
+      var locs = items.filter(function (i) { return live(i) && inMon(i); }).map(function (i) { return i.loc; }).filter(function (v, k, a) { return v && a.indexOf(v) === k; }).sort();
       locSel.innerHTML = ""; var o = el("option", null, "All locations"); o.value = ""; locSel.appendChild(o);
       locs.forEach(function (l) { var op = el("option", null, l); op.value = l; locSel.appendChild(op); });
-      if (want && !state.loc) { for (var i = 0; i < locs.length; i++) if (locs[i].toLowerCase().indexOf(want) > -1) { state.loc = locs[i]; break; } }
+      if (want && !state.loc) { for (var i = 0; i < locs.length; i++) if (locs[i].toLowerCase().indexOf(want) > -1) { state.loc = locs[i]; break; } } want = "";
+      if (state.loc && locs.indexOf(state.loc) < 0) state.loc = "";
       locSel.value = state.loc; bar.appendChild(locSel);
       if (locs.length > 1) bar.appendChild(pcBox);
     }
     function draw() {
-      var rows = items.filter(function (i) { return !state.loc || i.loc === state.loc; });
+      var rows = items.filter(function (i) { return live(i) && inMon(i) && (!state.loc || i.loc === state.loc); });
       list.innerHTML = "";
-      if (!rows.length) { msg("No upcoming dates for this location right now."); return; }
+      if (!rows.length) { msg(state.mon ? "No dates at this location in the month you picked." : "No upcoming dates for this location right now."); return; }
       if (state.near && !state.loc) rows = rows.slice().sort(function (a, b) {
         var da = dist[a.loc], db = dist[b.loc]; da = da == null ? Infinity : da; db = db == null ? Infinity : db;
         return Math.round(da) - Math.round(db) || a.date - b.date;
