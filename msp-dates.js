@@ -1,4 +1,4 @@
-/* CST Training course dates list (MSP pages) v7: filters use native radio buttons, no click handlers
+/* CST Training course dates list (MSP pages) v8: month dropdown first (only months with dates); v7: filters use native radio buttons, no click handlers
    Reads upcoming dates from the course's own dates page (the WooCommerce
    category page, already cached by NitroPack so it loads fast), then renders:
    e-learning "Start today" row first, then dated virtual classroom rows.
@@ -45,6 +45,12 @@
       '.cstd-m:checked~.cstd-morewrap,.cstd-r-el:checked~.cstd-morewrap{display:none}' +
       '.cstd-r-dt:checked~.cstd-morewrap.no-dt{display:none}' +
       '.cstd-msg a{color:#ff8c04;font-weight:700}' +
+      '.cstd-mon{font:inherit;font-size:15px;font-weight:700;color:#1d2560;padding:10px 16px;border-radius:999px;border:2px solid #fff;background:#fff;cursor:pointer;width:auto;height:auto;margin:0}' +
+      '.cstd-mon.on{border-color:#ff8c04;background:#fff6ea}' +
+      '.cstd.mon-on .cstd-list .cstd-row.t-dt{display:flex!important}' +
+      '.cstd.mon-on .cstd-r-el:checked~.cstd-list .cstd-row.t-dt{display:none!important}' +
+      '.cstd.mon-on .cstd-list .cstd-row.t-dt[hidden]{display:none!important}' +
+      '.cstd.mon-on .cstd-morewrap{display:none!important}' +
       '@media(max-width:700px){.cstd-row{flex-wrap:wrap;gap:8px 14px}.cstd-when,.cstd-what{flex:1 1 100%}.cstd-price{flex:1}}';
     document.head.appendChild(s);
   }
@@ -134,7 +140,7 @@
       dates.forEach(function (x, i) {
         var d = new Date(x.t);
         var cls = 't-dt' + (allIndex + i >= show ? ' x-all' : '') + (i >= show ? ' x-dt' : '');
-        rows.push(row(cls, d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), DAYS[d.getDay()] + ' start',
+        rows.push(row(cls + ' m-' + d.getFullYear() + '-' + (d.getMonth() + 1), d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(), DAYS[d.getDay()] + ' start',
           '<strong>' + label + '</strong> ' + desc, x.price, '/cart/?add-to-cart=' + x.id));
       });
 
@@ -148,8 +154,15 @@
         html += '<input type="radio" class="cstd-r cstd-r-dt" name="' + id + '" id="' + id + '-dt" checked>';
       }
       html += '<input type="checkbox" class="cstd-r cstd-m" id="' + id + '-more">';
+      // Month dropdown (v8): only months that still have a date are listed, so past months drop off
+      var mons = [];
+      dates.forEach(function (x) { var d = new Date(x.t), k = d.getFullYear() + '-' + (d.getMonth() + 1); if (mons.indexOf(k) < 0) mons.push(k); });
+      var FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      var monSel = '<select class="cstd-mon" aria-label="Choose a month"><option value="">Any month</option>' +
+        mons.map(function (k) { var p = k.split('-'); return '<option value="' + k + '">' + FULL[+p[1] - 1] + ' ' + p[0] + '</option>'; }).join('') + '</select>';
+      if (!elRow) html += '<div class="cstd-filters">' + monSel + '</div>';
       if (elRow) {
-        html += '<div class="cstd-filters">' +
+        html += '<div class="cstd-filters">' + monSel +
           '<label class="cstd-pill p-all" for="' + id + '-all">All dates</label>' +
           '<label class="cstd-pill p-el" for="' + id + '-el">E-learning</label>' +
           '<label class="cstd-pill p-dt" for="' + id + '-dt">' + label + '</label></div>';
@@ -164,12 +177,22 @@
     });
   }
 
+  // One delegated listener, so it survives page re-renders
+  document.addEventListener('change', function (e) {
+    var sel = e.target; if (!sel || !sel.classList || !sel.classList.contains('cstd-mon')) return;
+    var box = sel.closest('.cstd'); if (!box) return;
+    var m = sel.value;
+    box.classList.toggle('mon-on', !!m); sel.classList.toggle('on', !!m);
+    Array.prototype.forEach.call(box.querySelectorAll('.cstd-list .cstd-row.t-dt'), function (r) { r.hidden = !!m && !r.classList.contains('m-' + m); });
+    try { (window.dataLayer = window.dataLayer || []).push({ event: 'cstd_month_filter', month: m }); } catch (err) {}
+  });
+
   function start() {
     var mounts = document.querySelectorAll('[data-cst-dates]');
     if (!mounts.length) return;
     css();
     Array.prototype.forEach.call(mounts, init);
-    if (window.console) console.log('CST dates v7 loaded');
+    if (window.console) console.log('CST dates v8 loaded');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
