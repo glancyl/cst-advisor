@@ -1,4 +1,4 @@
-/* CST Training · EUSR SHEA hub and course pages · v11 · 11 Nov 2026
+/* CST Training · EUSR SHEA hub and course pages · v12 · 10 Dec 2026 (month filter always shown)
    Loads the shared hub styles (nvq-hub.css) plus a few SHEA extras, and runs the course finder.
    Page copy lives in the WordPress page. Prices and URLs: update SHEA_COURSES below.
    Every interaction uses one delegated listener on the document, because another script on the
@@ -219,7 +219,7 @@
             '<a class="nvqh-btn out" href="' + esc(r.url) + '">More Info</a></div></div>';
         });
         if (rows.length > SHOW) html += '<button type="button" class="nvqh-btn out sheah-more" data-sheah-more="1">Show more dates</button>';
-        var filter = months.length > 1 ? '<div class="sheah-filter"><label for="sheah-month-filter">Filter by month</label><select id="sheah-month-filter"><option value="">All months</option>' +
+        var filter = months.length ? '<div class="sheah-filter"><label for="sheah-month-filter">Filter by month</label><select id="sheah-month-filter"><option value="">Any month</option>' +
           months.map(function (m) { return '<option value="' + m + '">' + m + "</option>"; }).join("") + "</select></div>" : "";
         datesHTML = filter + html;
       })
