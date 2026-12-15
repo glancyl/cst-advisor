@@ -1,4 +1,4 @@
-/* CST Training · ECITB regulated diplomas · shared script for all four ECITB qualification pages · v3 · 15 Dec 2026 (key facts columns level; related cards fixed in v2)
+/* CST Training · ECITB regulated diplomas · shared script for all four ECITB qualification pages · v4 · 15 Dec 2026 (key facts side panel no longer stretched; related cards fixed in v2)
    Pages: L2 Introduction to Welding, L3 Plate Welding, L2 Erecting Steelwork Components, L3 Lifting, Positioning and Installing (Erecting).
    Styles and icons are injected here because BoldGrid strips <style> tags and empty markup. */
 (function () {
@@ -115,15 +115,15 @@
 
 /* facts */
 .ec-facthead{margin:0 0 20px}
-.ec-factgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:stretch}
+.ec-factgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:start}
 .ec-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .ec-fact{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .ec-fact .k{display:block!important;font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--blue)}
 .ec-fact .v{display:block!important;font-weight:700;color:var(--navy);margin-top:3px}
 .ec-fact.full{grid-column:1/-1}
-.ec-side{display:flex;flex-direction:column;background:var(--navy);color:#e3e7f6;border-radius:var(--r);border-bottom-right-radius:40px;padding:28px}
+.ec-side{background:var(--navy);color:#e3e7f6;border-radius:var(--r);border-bottom-right-radius:40px;padding:34px 30px 30px}
 .ec-side h3{color:#fff}
-.ec-side .ec-ctas{margin-top:auto;padding-top:24px}
+.ec-side .ec-ctas{margin-top:24px}
 .ec-side ul{list-style:none!important;padding:0!important;margin:12px 0 0!important;display:grid;gap:10px}
 .ec-side li{display:flex;gap:10px;margin:0!important}
 .ec-side li::before{content:"";flex:0 0 20px;height:20px;margin-top:2px;border-radius:50%;background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 2.8 6-6.3' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
